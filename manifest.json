@@ -1,0 +1,11 @@
+{
+	"id": "kanban-gtd",
+	"name": "Kanban GTD",
+	"version": "0.1.0",
+	"minAppVersion": "1.0.0",
+	"description": "Markdown-backed Kanban boards with quick filters, sink-done, and calmer card dragging. Fork of mgmeyers/obsidian-kanban.",
+	"author": "Samuel Chan",
+	"authorUrl": "https://github.com/samuelchanx",
+	"helpUrl": "https://github.com/samuelchanx/obsidian-kanban-gtd",
+	"isDesktopOnly": false
+}
