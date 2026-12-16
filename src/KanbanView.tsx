@@ -13,6 +13,7 @@ import {
 } from 'obsidian';
 
 import { KanbanFormat, KanbanSettings, KanbanViewSettings, SettingsModal } from './Settings';
+import { GoalBannerModal } from './components/GoalBannerModal';
 import { Kanban } from './components/Kanban';
 import { BasicMarkdownRenderer } from './components/MarkdownRenderer/MarkdownRenderer';
 import { c } from './components/helpers';
@@ -368,6 +369,15 @@ export class KanbanView extends TextFileView implements HoverParent {
             const stateManager = this.plugin.stateManagers.get(this.file);
             stateManager.sinkCompletedCards();
           });
+      })
+      .addItem((item) => {
+        item
+          .setTitle(t('Edit Big Goal Banner'))
+          .setIcon('lucide-target')
+          .setSection('pane')
+          .onClick(() => {
+            new GoalBannerModal(this.app, this.plugin).open();
+          });
       });
 
     if (callSuper) {
@@ -382,6 +392,16 @@ export class KanbanView extends TextFileView implements HoverParent {
     const stateManager = this.plugin.getStateManager(this.file);
 
     if (!stateManager) return;
+
+    if (!this.actionButtons['edit-big-goal']) {
+      this.actionButtons['edit-big-goal'] = this.addAction(
+        'lucide-target',
+        t('Edit Big Goal Banner'),
+        () => {
+          new GoalBannerModal(this.app, this.plugin).open();
+        }
+      );
+    }
 
     if (
       stateManager.getSetting('show-board-settings') &&

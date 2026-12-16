@@ -318,6 +318,36 @@ const en = {
 
   // components/Editor/MarkdownEditor.tsx
   Submit: 'Submit',
+
+  // Big Goal Banner
+  'Big Goal Banner': 'Big Goal Banner',
+  'Edit Big Goal Banner': 'Edit Big Goal Banner',
+  'Set Big Goal': 'Set Big Goal',
+  'No Big Goal set': 'No Big Goal set',
+  Dismiss: 'Dismiss',
+  'Show Big Goal banner': 'Show Big Goal banner',
+  'Display the Big Goal banner at the top of Kanban boards.':
+    'Display the Big Goal banner at the top of Kanban boards.',
+  'Goal title': 'Goal title',
+  'Main objective or North Star goal.': 'Main objective or North Star goal.',
+  'Goal subtitle': 'Goal subtitle',
+  'Optional key metrics or checkpoint criteria.':
+    'Optional key metrics or checkpoint criteria.',
+  'Start date': 'Start date',
+  'Optional YYYY-MM-DD start date for the time-window progress bar.':
+    'Optional YYYY-MM-DD start date for the time-window progress bar.',
+  Deadline: 'Deadline',
+  'Optional YYYY-MM-DD target date for the countdown badge.':
+    'Optional YYYY-MM-DD target date for the countdown badge.',
+  'Linked note': 'Linked note',
+  'Optional note name or [[wikilink]] opened when clicking the goal title.':
+    'Optional note name or [[wikilink]] opened when clicking the goal title.',
+  'Collapse Big Goal banner': 'Collapse Big Goal banner',
+  'Show the Big Goal banner as a compact single-line strip.':
+    'Show the Big Goal banner as a compact single-line strip.',
+  'Expand Big Goal banner': 'Expand Big Goal banner',
+  'Please enter a valid YYYY-MM-DD date.': 'Please enter a valid YYYY-MM-DD date.',
+  'Start date cannot be after deadline.': 'Start date cannot be after deadline.',
 };
 
 export type Lang = typeof en;

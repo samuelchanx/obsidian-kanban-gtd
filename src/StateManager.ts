@@ -136,6 +136,14 @@ export class StateManager {
     this.stateReceivers.forEach((receiver) => receiver({ ...this.state }));
   }
 
+  refreshSettings() {
+    this.compileSettings();
+    this.settingsNotifiers.forEach((notifiers) => {
+      notifiers.forEach((fn) => fn());
+    });
+    this.viewSet.forEach((view) => view.initHeaderButtons());
+  }
+
   forceRefresh() {
     if (this.state) {
       try {
@@ -283,6 +291,13 @@ export class StateManager {
         this.getSettingRaw('gtd-proposals-file', suppliedSettings) ??
         '0 - Bullets/_agent-inbox/gtd-proposals.md',
       'archive-file': this.getSettingRaw('archive-file', suppliedSettings) ?? '',
+      'gtd-goal-enabled': this.getGlobalSetting('gtd-goal-enabled') ?? true,
+      'gtd-goal-title': this.getGlobalSetting('gtd-goal-title') ?? '',
+      'gtd-goal-subtitle': this.getGlobalSetting('gtd-goal-subtitle') ?? '',
+      'gtd-goal-start': this.getGlobalSetting('gtd-goal-start') ?? '',
+      'gtd-goal-deadline': this.getGlobalSetting('gtd-goal-deadline') ?? '',
+      'gtd-goal-note': this.getGlobalSetting('gtd-goal-note') ?? '',
+      'gtd-goal-collapsed': this.getGlobalSetting('gtd-goal-collapsed') ?? false,
       'show-set-view': this.getSettingRaw('show-set-view', suppliedSettings) ?? true,
       'tag-colors': mergeQTagColors(this.getSettingRaw('tag-colors', suppliedSettings) ?? []),
       'tag-sort': this.getSettingRaw('tag-sort', suppliedSettings) ?? [],

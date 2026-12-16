@@ -93,6 +93,13 @@ export interface KanbanSettings {
   'archive-file'?: string;
   'gtd-pomodoro'?: unknown;
   'gtd-today-view'?: boolean;
+  'gtd-goal-enabled'?: boolean;
+  'gtd-goal-title'?: string;
+  'gtd-goal-subtitle'?: string;
+  'gtd-goal-start'?: string;
+  'gtd-goal-deadline'?: string;
+  'gtd-goal-note'?: string;
+  'gtd-goal-collapsed'?: boolean;
   'show-set-view'?: boolean;
   'show-view-as-markdown'?: boolean;
   'table-sizing'?: Record<string, number>;
@@ -265,6 +272,92 @@ export class SettingsManager {
               });
           });
       });
+
+    if (!local) {
+      contentEl.createEl('h4', { text: t('Big Goal Banner') });
+
+      new Setting(contentEl)
+        .setName(t('Show Big Goal banner'))
+        .setDesc(t('Display the Big Goal banner at the top of Kanban boards.'))
+        .addToggle((toggle) => {
+          const [value] = this.getSetting('gtd-goal-enabled', false);
+          toggle.setValue(value !== undefined && value !== null ? (value as boolean) : true);
+          toggle.onChange((newValue) => {
+            this.applySettingsUpdate({ 'gtd-goal-enabled': { $set: newValue } });
+          });
+        });
+
+      new Setting(contentEl)
+        .setName(t('Goal title'))
+        .setDesc(t('Main objective or North Star goal.'))
+        .addText((text) => {
+          const [value] = this.getSetting('gtd-goal-title', false);
+          text.setPlaceholder('Ship v1.0 & hit 1,000 active users');
+          text.setValue((value as string) || '');
+          text.onChange((newValue) => {
+            this.applySettingsUpdate({ 'gtd-goal-title': { $set: newValue } });
+          });
+        });
+
+      new Setting(contentEl)
+        .setName(t('Goal subtitle'))
+        .setDesc(t('Optional key metrics or checkpoint criteria.'))
+        .addText((text) => {
+          const [value] = this.getSetting('gtd-goal-subtitle', false);
+          text.setPlaceholder('Weekly retention > 40% · 0 P0 bugs');
+          text.setValue((value as string) || '');
+          text.onChange((newValue) => {
+            this.applySettingsUpdate({ 'gtd-goal-subtitle': { $set: newValue } });
+          });
+        });
+
+      new Setting(contentEl)
+        .setName(t('Start date'))
+        .setDesc(t('Optional YYYY-MM-DD start date for the time-window progress bar.'))
+        .addText((text) => {
+          const [value] = this.getSetting('gtd-goal-start', false);
+          text.inputEl.type = 'date';
+          text.setValue((value as string) || '');
+          text.onChange((newValue) => {
+            this.applySettingsUpdate({ 'gtd-goal-start': { $set: newValue.trim() } });
+          });
+        });
+
+      new Setting(contentEl)
+        .setName(t('Deadline'))
+        .setDesc(t('Optional YYYY-MM-DD target date for the countdown badge.'))
+        .addText((text) => {
+          const [value] = this.getSetting('gtd-goal-deadline', false);
+          text.inputEl.type = 'date';
+          text.setValue((value as string) || '');
+          text.onChange((newValue) => {
+            this.applySettingsUpdate({ 'gtd-goal-deadline': { $set: newValue.trim() } });
+          });
+        });
+
+      new Setting(contentEl)
+        .setName(t('Linked note'))
+        .setDesc(t('Optional note name or [[wikilink]] opened when clicking the goal title.'))
+        .addText((text) => {
+          const [value] = this.getSetting('gtd-goal-note', false);
+          text.setPlaceholder('[[North Star]]');
+          text.setValue((value as string) || '');
+          text.onChange((newValue) => {
+            this.applySettingsUpdate({ 'gtd-goal-note': { $set: newValue.trim() } });
+          });
+        });
+
+      new Setting(contentEl)
+        .setName(t('Collapse Big Goal banner'))
+        .setDesc(t('Show the Big Goal banner as a compact single-line strip.'))
+        .addToggle((toggle) => {
+          const [value] = this.getSetting('gtd-goal-collapsed', false);
+          toggle.setValue(!!value);
+          toggle.onChange((newValue) => {
+            this.applySettingsUpdate({ 'gtd-goal-collapsed': { $set: newValue } });
+          });
+        });
+    }
 
     contentEl.createEl('h4', { text: t('Filters and dragging') });
 
@@ -1685,6 +1778,7 @@ export class KanbanSettingsTab extends PluginSettingTab {
   display() {
     const { containerEl } = this;
 
+    this.settingsManager.settings = this.plugin.settings;
     containerEl.empty();
     containerEl.addClass(c('board-settings-modal'));
 

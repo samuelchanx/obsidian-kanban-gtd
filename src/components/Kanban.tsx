@@ -18,6 +18,7 @@ import {
 import { getBoardModifiers } from '../helpers/boardModifiers';
 import { frontmatterKey } from '../parsers/common';
 import { FilterBar } from './FilterBar';
+import { GoalBanner } from './GoalBanner';
 import { EisenhowerLane } from '../gtd/EisenhowerLane';
 import { PomodoroBar } from '../gtd/PomodoroBar';
 import { TodayView } from '../gtd/TodayView';
@@ -257,6 +258,7 @@ export const Kanban = ({ view, stateManager }: KanbanProps) => {
             {gtd.focus !== 'today' && (isLaneFormVisible || boardData.children.length === 0) && (
               <LaneForm onNewLane={onNewLane} closeLaneForm={closeLaneForm} />
             )}
+            <GoalBanner stateManager={stateManager} view={view} />
             <FilterBar
               board={boardData}
               stateManager={stateManager}

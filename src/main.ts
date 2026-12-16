@@ -16,6 +16,7 @@ import { KanbanView, kanbanIcon, kanbanViewType } from './KanbanView';
 import { KanbanSettings, KanbanSettingsTab } from './Settings';
 import { StateManager } from './StateManager';
 import { DateSuggest, TimeSuggest } from './components/Editor/suggest';
+import { GoalBannerModal } from './components/GoalBannerModal';
 import { getParentWindow } from './dnd/util/getWindow';
 import { hasFrontmatterKey } from './helpers';
 import { t } from './lang/helpers';
@@ -67,6 +68,14 @@ export default class KanbanPlugin extends Plugin {
 
   async saveSettings() {
     await this.saveData(this.settings);
+  }
+
+  async updateGoalSettings(patch: Partial<KanbanSettings>) {
+    Object.assign(this.settings, patch);
+    await this.saveSettings();
+    this.stateManagers.forEach((stateManager) => {
+      stateManager.refreshSettings();
+    });
   }
 
   unload(): void {
@@ -535,6 +544,13 @@ export default class KanbanPlugin extends Plugin {
                   .setSection('pane')
                   .setIcon('lucide-settings')
                   .onClick(() => kanbanView.getBoardSettings())
+              )
+              .addItem((item) =>
+                item
+                  .setTitle(t('Edit Big Goal Banner'))
+                  .setSection('pane')
+                  .setIcon('lucide-target')
+                  .onClick(() => new GoalBannerModal(this.app, this).open())
               );
           }
         }
@@ -789,6 +805,14 @@ export default class KanbanPlugin extends Plugin {
         if (checking) return true;
 
         view.getBoardSettings();
+      },
+    });
+
+    this.addCommand({
+      id: 'edit-big-goal-banner',
+      name: t('Edit Big Goal Banner'),
+      callback: () => {
+        new GoalBannerModal(this.app, this).open();
       },
     });
   }
