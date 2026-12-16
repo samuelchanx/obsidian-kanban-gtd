@@ -351,6 +351,16 @@ export class KanbanView extends TextFileView implements HoverParent {
       })
       .addItem((item) => {
         item
+          .setTitle(t('Move in-board archive to file'))
+          .setIcon('lucide-archive')
+          .setSection('pane')
+          .onClick(() => {
+            const stateManager = this.plugin.stateManagers.get(this.file);
+            stateManager.flushArchiveToFile();
+          });
+      })
+      .addItem((item) => {
+        item
           .setTitle(t('Move completed to bottom'))
           .setIcon('lucide-arrow-down')
           .setSection('pane')
@@ -398,27 +408,44 @@ export class KanbanView extends TextFileView implements HoverParent {
         t('Board view'),
         (evt) => {
           const view = this.viewSettings[frontmatterKey] || stateManager.getSetting(frontmatterKey);
+          const today = this.plugin.gtd.focus === 'today';
           new Menu()
+            .addItem((item) =>
+              item
+                .setTitle(t('View as today'))
+                .setIcon('lucide-sun')
+                .setChecked(today)
+                .onClick(() => this.plugin.gtd.setFocus('today'))
+            )
             .addItem((item) =>
               item
                 .setTitle(t('View as board'))
                 .setIcon('lucide-trello')
-                .setChecked(view === 'basic' || view === 'board')
-                .onClick(() => this.setView('board'))
+                .setChecked(!today && (view === 'basic' || view === 'board'))
+                .onClick(() => {
+                  this.plugin.gtd.setFocus('');
+                  this.setView('board');
+                })
             )
             .addItem((item) =>
               item
                 .setTitle(t('View as table'))
                 .setIcon('lucide-table')
-                .setChecked(view === 'table')
-                .onClick(() => this.setView('table'))
+                .setChecked(!today && view === 'table')
+                .onClick(() => {
+                  this.plugin.gtd.setFocus('');
+                  this.setView('table');
+                })
             )
             .addItem((item) =>
               item
                 .setTitle(t('View as list'))
                 .setIcon('lucide-server')
-                .setChecked(view === 'list')
-                .onClick(() => this.setView('list'))
+                .setChecked(!today && view === 'list')
+                .onClick(() => {
+                  this.plugin.gtd.setFocus('');
+                  this.setView('list');
+                })
             )
             .showAtMouseEvent(evt);
         }

@@ -33,6 +33,11 @@ export function filterIsActive(state: BoardFilterState): boolean {
   return !!(state.q.trim() || state.quadrant || state.tags.length || state.hideDone);
 }
 
+/** Chip filters only (not the search box). Used for the mobile Filters badge. */
+export function chipFilterCount(state: BoardFilterState): number {
+  return (state.quadrant ? 1 : 0) + state.tags.length + (state.hideDone ? 1 : 0);
+}
+
 export function cardMatchesFilter(card: FilterCard, state: BoardFilterState): boolean {
   if (state.hideDone && card.checked) return false;
 

@@ -8,10 +8,14 @@ Disable the original **Kanban** plugin before enabling this one.
 
 ## Features added in this fork
 
-- Always-on filter bar: search, Q1–Q4 chips, pinned tags, hide completed
+- Always-on filter bar: search, urgency / importance chips, pinned tags, hide completed
 - **Move completed to bottom** — keeps done cards in the list, sunk under open cards (Habits / Done lanes are skipped)
 - Calmer drag — desktop drag starts after 14px instead of 5px; optional grip-only dragging
 - **Move to list** on the card menu
+- Eisenhower **Matrix** column from `#Q1`–`#Q4` tags (shown as Urgent / Important); set priority from the card menu
+- Local 25/5 **pomodoro** (card menu → Start pomodoro; bottom bar)
+- **Agent proposals** from `gtd-proposals.md` (bell in the filter bar)
+- Board **themes** (Ink, Paper, …) plus follow-Obsidian
 
 ## Install
 
@@ -22,7 +26,7 @@ Disable the original **Kanban** plugin before enabling this one.
 ## Settings
 
 - **Pinned filter tags** — comma-separated tags shown first (example: `admin, life, trading`)
-- **Show Q1–Q4 chips**
+- **Show urgency / importance chips**
 - **Drag cards from handle only**
 
 ## Develop

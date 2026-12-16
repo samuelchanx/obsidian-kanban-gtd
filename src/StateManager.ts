@@ -1,5 +1,5 @@
 import update from 'immutability-helper';
-import { App, TFile, moment } from 'obsidian';
+import { App, Notice, TFile, moment } from 'obsidian';
 import { useEffect, useState } from 'preact/compat';
 
 import { KanbanView } from './KanbanView';
@@ -9,8 +9,25 @@ import { Board, BoardTemplate, Item } from './components/types';
 import { ListFormat } from './parsers/List';
 import { BaseFormat, frontmatterKey, shouldRefreshBoard } from './parsers/common';
 import { shouldSkipSinkLane, sinkDoneItems } from './filters/boardFilter';
+import { DEFAULT_Q_TAG_COLORS } from './gtd/eisenhower';
+import {
+  archiveFilePath,
+  isArchiveLaneTitle,
+  itemMarkdown,
+  mergeArchiveFile,
+} from './gtd/archiveFile';
 import { getTaskStatusDone } from './parsers/helpers/inlineMetadata';
+import { t } from './lang/helpers';
+import { updateEntity } from './dnd/util/data';
 import { defaultDateTrigger, defaultMetadataPosition, defaultTimeTrigger } from './settingHelpers';
+
+function mergeQTagColors(
+  tagColors: { tagKey: string; color: string; backgroundColor: string }[]
+) {
+  const have = new Set(tagColors.map((c) => (c.tagKey || '').toLowerCase()));
+  const extra = DEFAULT_Q_TAG_COLORS.filter((c) => !have.has(c.tagKey.toLowerCase()));
+  return extra.length ? tagColors.concat(extra) : tagColors;
+}
 
 export class StateManager {
   onEmpty: () => void;
@@ -27,6 +44,7 @@ export class StateManager {
   file: TFile;
 
   parser: BaseFormat;
+  private archiveWriteQueue: Promise<void> = Promise.resolve();
 
   constructor(
     app: App,
@@ -259,8 +277,14 @@ export class StateManager {
       'filter-show-quadrants':
         this.getSettingRaw('filter-show-quadrants', suppliedSettings) ?? true,
       'drag-handle-only': this.getSettingRaw('drag-handle-only', suppliedSettings) ?? false,
+      'gtd-show-matrix': this.getSettingRaw('gtd-show-matrix', suppliedSettings) ?? true,
+      'gtd-theme': this.getSettingRaw('gtd-theme', suppliedSettings) ?? 'obsidian',
+      'gtd-proposals-file':
+        this.getSettingRaw('gtd-proposals-file', suppliedSettings) ??
+        '0 - Bullets/_agent-inbox/gtd-proposals.md',
+      'archive-file': this.getSettingRaw('archive-file', suppliedSettings) ?? '',
       'show-set-view': this.getSettingRaw('show-set-view', suppliedSettings) ?? true,
-      'tag-colors': this.getSettingRaw('tag-colors', suppliedSettings) ?? [],
+      'tag-colors': mergeQTagColors(this.getSettingRaw('tag-colors', suppliedSettings) ?? []),
       'tag-sort': this.getSettingRaw('tag-sort', suppliedSettings) ?? [],
       'date-colors': this.getSettingRaw('date-colors', suppliedSettings) ?? [],
       'tag-action': this.getSettingRaw('tag-action', suppliedSettings) ?? 'obsidian',
@@ -368,6 +392,85 @@ export class StateManager {
     }
   }
 
+  getArchiveFilePath(): string {
+    return archiveFilePath(this.getSetting('archive-file'));
+  }
+
+  private async ensureArchiveFile(path: string): Promise<TFile> {
+    const existing = this.app.vault.getAbstractFileByPath(path);
+    if (existing instanceof TFile) return existing;
+    if (existing) throw new Error(`Archive path is a folder: ${path}`);
+    const parts = path.split('/');
+    let acc = '';
+    for (let i = 0; i < parts.length - 1; i++) {
+      acc = acc ? `${acc}/${parts[i]}` : parts[i];
+      if (!this.app.vault.getAbstractFileByPath(acc)) {
+        await this.app.vault.createFolder(acc);
+      }
+    }
+    return this.app.vault.create(path, '');
+  }
+
+  async exportItemsToArchiveFile(items: Item[]): Promise<void> {
+    const path = this.getArchiveFilePath();
+    if (!path) throw new Error(t('Set an archive file in board settings first'));
+    if (path === this.file.path) throw new Error(t('Could not write archive file'));
+    if (!items.length) return;
+    const useTab = !!(this.app.vault as any).getConfig?.('useTab');
+    const cards = items.map((item) =>
+      itemMarkdown(
+        item.data.titleRaw,
+        item.data.checkChar ?? (item.data.checked ? 'x' : ' '),
+        useTab
+      )
+    );
+    const run = async () => {
+      const file = await this.ensureArchiveFile(path);
+      const existing = await this.app.vault.read(file);
+      const next = mergeArchiveFile(existing, cards);
+      if (next !== existing) await this.app.vault.modify(file, next);
+    };
+    this.archiveWriteQueue = this.archiveWriteQueue.then(run, run);
+    await this.archiveWriteQueue;
+  }
+
+  async flushArchiveToFile(): Promise<number> {
+    const path = this.getArchiveFilePath();
+    if (!path) {
+      new Notice(t('Set an archive file in board settings first'));
+      return 0;
+    }
+    const board = this.state;
+    const laneItems: Item[] = [];
+    board.children.forEach((lane) => {
+      if (isArchiveLaneTitle(lane.data.title)) laneItems.push(...lane.children);
+    });
+    const hidden = board.data.archive || [];
+    const all = laneItems.concat(hidden);
+    if (!all.length) {
+      new Notice(t('Nothing to move to the archive file'));
+      return 0;
+    }
+    try {
+      await this.exportItemsToArchiveFile(all);
+      this.setState((current) => {
+        let next = current;
+        for (let i = 0; i < next.children.length; i++) {
+          if (isArchiveLaneTitle(next.children[i].data.title)) {
+            next = updateEntity(next, [i], { children: { $set: [] } });
+          }
+        }
+        return update(next, { data: { archive: { $set: [] } } });
+      });
+      new Notice(t('Moved %1 cards to the archive file').replace('%1', String(all.length)));
+      return all.length;
+    } catch (e) {
+      new Notice(`${t('Could not write archive file')}: ${e}`);
+      this.setError(e);
+      return 0;
+    }
+  }
+
   async archiveCompletedCards() {
     const board = this.state;
 
@@ -406,7 +509,23 @@ export class StateManager {
       });
     });
 
+    const prepared = shouldAppendArchiveDate
+      ? archived.map((item) => appendArchiveDate(item))
+      : archived;
+    const dest = this.getArchiveFilePath();
+
     try {
+      if (dest && prepared.length) {
+        await this.exportItemsToArchiveFile(prepared);
+        this.setState(
+          update(board, {
+            children: {
+              $set: lanes,
+            },
+          })
+        );
+        return;
+      }
       this.setState(
         update(board, {
           children: {
@@ -414,15 +533,14 @@ export class StateManager {
           },
           data: {
             archive: {
-              $push: shouldAppendArchiveDate
-                ? await Promise.all(archived.map((item) => appendArchiveDate(item)))
-                : archived,
+              $push: prepared,
             },
           },
         })
       );
     } catch (e) {
       this.setError(e);
+      new Notice(`${t('Could not write archive file')}: ${e}`);
     }
   }
 

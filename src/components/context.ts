@@ -5,12 +5,14 @@ import { IntersectionObserverHandler } from 'src/dnd/managers/ScrollManager';
 
 import { BoardModifiers } from '../helpers/boardModifiers';
 import { Item, Lane, LaneSort } from './types';
+import type { PomodoroState } from '../gtd/pomodoro';
 
 export interface KanbanContextProps {
   filePath?: string;
   stateManager: StateManager;
   boardModifiers: BoardModifiers;
   view: KanbanView;
+  pomodoro?: PomodoroState;
 }
 
 export const KanbanContext = createContext<KanbanContextProps>(null);

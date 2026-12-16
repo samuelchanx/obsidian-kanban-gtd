@@ -4,7 +4,7 @@ import { CSSProperties, createPortal, useContext, useEffect, useState } from 'pr
 import { DragEventData } from '../managers/DragManager';
 import { Coordinates, Entity, Hitbox } from '../types';
 import { getDropDuration, transforms, transitions } from '../util/animation';
-import { emptyHitbox } from '../util/hitbox';
+import { MAX_DRAG_OVERLAY_HEIGHT, emptyHitbox } from '../util/hitbox';
 import { DndManagerContext } from './context';
 
 export interface DragOverlayProps {
@@ -33,7 +33,7 @@ function getDragOverlayStyles(
         position.y - origin.y + adjustedHitbox[1]
       }px, 0px)`,
     width: `${adjustedHitbox[2] - adjustedHitbox[0]}px`,
-    height: `${adjustedHitbox[3] - adjustedHitbox[1]}px`,
+    height: `${Math.min(adjustedHitbox[3] - adjustedHitbox[1], MAX_DRAG_OVERLAY_HEIGHT)}px`,
     transition,
   };
 }

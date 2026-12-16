@@ -241,13 +241,36 @@ export function closestCorners(entities: Entity[], target: Hitbox) {
   return entities[minValueIndex] ? entities[minValueIndex] : null;
 }
 
+export const MAX_SORT_SHIFT_HEIGHT = 96;
+export const MAX_DRAG_OVERLAY_HEIGHT = 220;
+
 /**
  * Returns the coordinates of the center of a given ClientRect
  */
-function centerOfRectangle(hitbox: Hitbox): Coordinates {
+export function centerOfRectangle(hitbox: Hitbox): Coordinates {
   return {
     x: (hitbox[0] + hitbox[2]) / 2,
-    y: (hitbox[1] + hitbox[2]) / 2,
+    y: (hitbox[1] + hitbox[3]) / 2,
+  };
+}
+
+/** Keep a tall card's hitbox small so it does not cover the lane or trigger autoscroll. */
+export function capHitboxHeight(hitbox: Hitbox, maxHeight: number, anchorY: number): Hitbox {
+  const height = hitbox[3] - hitbox[1];
+  if (height <= maxHeight) return hitbox;
+  let top = anchorY - maxHeight / 2;
+  if (top < hitbox[1]) top = hitbox[1];
+  if (top + maxHeight > hitbox[3]) top = hitbox[3] - maxHeight;
+  return [hitbox[0], top, hitbox[2], top + maxHeight] as Hitbox;
+}
+
+export function capDimensions(
+  dims: { width: number; height: number },
+  maxHeight: number = MAX_SORT_SHIFT_HEIGHT
+): { width: number; height: number } {
+  return {
+    width: dims.width,
+    height: Math.min(dims.height, maxHeight),
   };
 }
 

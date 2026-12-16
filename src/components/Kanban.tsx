@@ -18,6 +18,11 @@ import {
 import { getBoardModifiers } from '../helpers/boardModifiers';
 import { frontmatterKey } from '../parsers/common';
 import { FilterBar } from './FilterBar';
+import { EisenhowerLane } from '../gtd/EisenhowerLane';
+import { PomodoroBar } from '../gtd/PomodoroBar';
+import { TodayView } from '../gtd/TodayView';
+import { parseBoardTheme } from '../gtd/themes';
+import { useGtd } from '../gtd/store';
 import { Lanes } from './Lane/Lane';
 import { LaneForm } from './Lane/LaneForm';
 import { TableView } from './Table/Table';
@@ -78,6 +83,9 @@ export const Kanban = ({ view, stateManager }: KanbanProps) => {
   const dateColors = stateManager.useSetting('date-colors');
   const tagColors = stateManager.useSetting('tag-colors');
   const boardView = view.useViewState(frontmatterKey);
+  const gtd = useGtd(view.plugin);
+  const theme = parseBoardTheme(gtd.theme);
+  const showMatrix = stateManager.useSetting('gtd-show-matrix') !== false;
 
   const closeLaneForm = useCallback(() => {
     if (boardData?.children.length > 0) {
@@ -190,8 +198,9 @@ export const Kanban = ({ view, stateManager }: KanbanProps) => {
       stateManager,
       boardModifiers,
       filePath,
+      pomodoro: gtd.pomodoro,
     };
-  }, [view, stateManager, boardModifiers, filePath, dateColors, tagColors]);
+  }, [view, stateManager, boardModifiers, filePath, dateColors, tagColors, gtd.pomodoro]);
 
   const html5DragHandlers = createHTMLDndHandlers(stateManager);
 
@@ -234,16 +243,18 @@ export const Kanban = ({ view, stateManager }: KanbanProps) => {
         <SearchContext.Provider value={searchValue}>
           <div
             ref={rootRef}
+            data-gtd-theme={theme === 'obsidian' ? undefined : theme}
             className={classcat([
               baseClassName,
               {
                 'something-is-dragging': isAnythingDragging,
+                'has-pom-bar': gtd.pomodoro.phase !== 'idle' || gtd.focus === 'today',
               },
               ...getCSSClass(boardData.data.frontmatter),
             ])}
             {...html5DragHandlers}
           >
-            {(isLaneFormVisible || boardData.children.length === 0) && (
+            {gtd.focus !== 'today' && (isLaneFormVisible || boardData.children.length === 0) && (
               <LaneForm onNewLane={onNewLane} closeLaneForm={closeLaneForm} />
             )}
             <FilterBar
@@ -255,7 +266,9 @@ export const Kanban = ({ view, stateManager }: KanbanProps) => {
               shown={searchValue.shown}
               total={searchValue.total}
             />
-            {boardView === 'table' ? (
+            {gtd.focus === 'today' ? (
+              <TodayView board={boardData} />
+            ) : boardView === 'table' ? (
               <TableView boardData={boardData} stateManager={stateManager} />
             ) : (
               <ScrollContainer
@@ -279,9 +292,11 @@ export const Kanban = ({ view, stateManager }: KanbanProps) => {
                       index={boardData.children.length}
                     />
                   </Sortable>
+                  {showMatrix && boardView !== 'list' ? <EisenhowerLane board={boardData} /> : null}
                 </div>
               </ScrollContainer>
             )}
+            <PomodoroBar plugin={view.plugin} always={gtd.focus === 'today'} />
           </div>
         </SearchContext.Provider>
       </KanbanContext.Provider>

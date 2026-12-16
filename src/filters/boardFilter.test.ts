@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import {
   cardMatchesFilter,
+  chipFilterCount,
   collectBoardTags,
   countSinkable,
   defaultFilterState,
@@ -85,6 +86,15 @@ test('countSinkable ignores skipped lanes', () => {
     },
   ]);
   assert.equal(n, 1);
+});
+
+test('chipFilterCount ignores search text', () => {
+  assert.equal(chipFilterCount(defaultFilterState()), 0);
+  assert.equal(chipFilterCount({ ...defaultFilterState(), q: 'rent' }), 0);
+  assert.equal(
+    chipFilterCount({ ...defaultFilterState(), quadrant: 'Q1', tags: ['admin', 'life'], hideDone: true }),
+    4
+  );
 });
 
 test('filterIsActive and normalizeTag', () => {

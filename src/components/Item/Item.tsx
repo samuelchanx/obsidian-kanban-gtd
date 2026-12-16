@@ -24,6 +24,7 @@ import { useItemMenu } from './ItemMenu';
 import { ItemMenuButton } from './ItemMenuButton';
 import { ItemMetadata } from './MetadataTable';
 import { getItemClassModifiers } from './helpers';
+import { countFor, pomodoroTitle } from 'src/gtd/pomodoro';
 
 export interface DraggableItemProps {
   item: Item;
@@ -134,9 +135,18 @@ const ItemInner = memo(function ItemInner({
         <ItemMenuButton editState={editState} setEditState={setEditState} showMenu={showItemMenu} />
       </div>
       <ItemMetadata searchQuery={isMatch ? searchQuery : undefined} item={item} />
+      <PomCount item={item} />
     </div>
   );
 });
+
+function PomCount({ item }: { item: Item }) {
+  const { pomodoro } = useContext(KanbanContext);
+  const title = pomodoroTitle(item.data.titleRaw || item.data.title);
+  const n = pomodoro ? countFor(pomodoro, title) : 0;
+  if (!n) return null;
+  return <div className={c('item-pom')}>🍅×{n}</div>;
+}
 
 export const DraggableItem = memo(function DraggableItem(props: DraggableItemProps) {
   const elementRef = useRef<HTMLDivElement>(null);

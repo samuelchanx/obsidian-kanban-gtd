@@ -40,6 +40,7 @@ import {
   defaultTimeTrigger,
   getListOptions,
 } from './settingHelpers';
+import { DEFAULT_ARCHIVE_FILE } from './gtd/archiveFile';
 import { cleanUpDateSettings, renderDateSettings } from './settings/DateColorSettings';
 import { cleanupMetadataSettings, renderMetadataSettings } from './settings/MetadataSettings';
 import { cleanUpTagSettings, renderTagSettings } from './settings/TagColorSettings';
@@ -86,6 +87,12 @@ export interface KanbanSettings {
   'filter-pinned-tags'?: string;
   'filter-show-quadrants'?: boolean;
   'drag-handle-only'?: boolean;
+  'gtd-theme'?: string;
+  'gtd-show-matrix'?: boolean;
+  'gtd-proposals-file'?: string;
+  'archive-file'?: string;
+  'gtd-pomodoro'?: unknown;
+  'gtd-today-view'?: boolean;
   'show-set-view'?: boolean;
   'show-view-as-markdown'?: boolean;
   'table-sizing'?: Record<string, number>;
@@ -138,6 +145,10 @@ export const settingKeyLookup: Set<keyof KanbanSettings> = new Set([
   'filter-pinned-tags',
   'filter-show-quadrants',
   'drag-handle-only',
+  'gtd-theme',
+  'gtd-show-matrix',
+  'gtd-proposals-file',
+  'archive-file',
   'show-set-view',
   'show-view-as-markdown',
   'table-sizing',
@@ -298,6 +309,47 @@ export class SettingsManager {
           toggle.onChange((newValue) => {
             this.applySettingsUpdate({ 'drag-handle-only': { $set: newValue } });
           });
+        });
+      });
+
+    new Setting(contentEl).setName(t('Show Eisenhower matrix')).then((setting) => {
+      setting.addToggle((toggle) => {
+        const [value, globalValue] = this.getSetting('gtd-show-matrix', local);
+        if (value !== undefined && value !== null) toggle.setValue(value as boolean);
+        else if (globalValue !== undefined && globalValue !== null)
+          toggle.setValue(globalValue as boolean);
+        else toggle.setValue(true);
+        toggle.onChange((newValue) => {
+          this.applySettingsUpdate({ 'gtd-show-matrix': { $set: newValue } });
+        });
+      });
+    });
+
+    new Setting(contentEl)
+      .setName(t('Proposals file'))
+      .setDesc(t('Vault path of gtd-proposals.md'))
+      .addText((text) => {
+        const [value, globalValue] = this.getSetting('gtd-proposals-file', local);
+        text.setPlaceholder('0 - Bullets/_agent-inbox/gtd-proposals.md');
+        text.setValue(((value as string) || (globalValue as string) || '') as string);
+        text.onChange((newValue) => {
+          this.applySettingsUpdate({ 'gtd-proposals-file': { $set: newValue } });
+        });
+      });
+
+    new Setting(contentEl)
+      .setName(t('Archive file'))
+      .setDesc(
+        t(
+          'Vault path of a markdown file for archived cards. Leave blank to keep them on this board.'
+        )
+      )
+      .addText((text) => {
+        const [value, globalValue] = this.getSetting('archive-file', local);
+        text.setPlaceholder(DEFAULT_ARCHIVE_FILE);
+        text.setValue(((value as string) || (globalValue as string) || '') as string);
+        text.onChange((newValue) => {
+          this.applySettingsUpdate({ 'archive-file': { $set: newValue } });
         });
       });
 
