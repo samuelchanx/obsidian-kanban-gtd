@@ -9,7 +9,9 @@ import { Coordinates, Entity, Hitbox, Side } from '../types';
 import { rafThrottle } from '../util/animation';
 import { createHTMLDndEntity } from '../util/createHTMLDndEntity';
 import {
+  MAX_SORT_SHIFT_HEIGHT,
   adjustHitboxForMovement,
+  capHitboxHeight,
   distanceBetween,
   getBestIntersect,
   getScrollIntersection,
@@ -199,10 +201,10 @@ export class DragManager {
       return;
     }
 
-    const dragHitbox = adjustHitboxForMovement(
-      this.dragOriginHitbox,
-      this.dragOrigin,
-      this.dragPosition
+    const dragHitbox = capHitboxHeight(
+      adjustHitboxForMovement(this.dragOriginHitbox, this.dragOrigin, this.dragPosition),
+      MAX_SORT_SHIFT_HEIGHT,
+      this.dragPosition.y
     );
 
     const isScrolling = this.handleScrollIntersect(
@@ -347,10 +349,8 @@ export function useDragHandle(
   const unbind = useRef(() => {});
 
   return useCallback((el: HTMLElement) => {
-    if (handleElement.current !== el) {
-      unbind.current();
-      unbind.current = () => {};
-    }
+    unbind.current();
+    unbind.current = () => {};
     if (!el) return;
 
     const handle = el;
@@ -388,6 +388,7 @@ export function useDragHandle(
       };
 
       let isDragging = false;
+      let ended = false;
       let longPressTimeout = 0;
 
       if (isTouchEvent) {
@@ -403,7 +404,7 @@ export function useDragHandle(
       }
 
       const onMove = rafThrottle(win, (e: PointerEvent) => {
-        if (e.pointerId !== pointerId) return;
+        if (ended || e.pointerId !== pointerId) return;
         if (isTouchEvent) {
           if (!isDragging) {
             if (
@@ -418,6 +419,7 @@ export function useDragHandle(
               win.removeEventListener('pointermove', onMove);
               win.removeEventListener('pointerup', onEnd);
               win.removeEventListener('pointercancel', onEnd);
+              win.removeEventListener('keydown', onKeyDown);
             }
           } else {
             dndManager.dragManager.dragMove(e);
@@ -439,16 +441,20 @@ export function useDragHandle(
         }
       });
 
-      const onEnd = (e: PointerEvent) => {
-        if (e.pointerId !== pointerId) return;
+      const onEnd = (e: PointerEvent | KeyboardEvent) => {
+        if ('pointerId' in e && e.pointerId !== pointerId) return;
+        if (ended) return;
+        ended = true;
+        onMove.cancel();
         win.clearTimeout(longPressTimeout);
         isDragging = false;
 
-        dndManager.dragManager.dragEnd(e);
+        dndManager.dragManager.dragEnd(e as PointerEvent);
 
         win.removeEventListener('pointermove', onMove);
         win.removeEventListener('pointerup', onEnd);
         win.removeEventListener('pointercancel', onEnd);
+        win.removeEventListener('keydown', onKeyDown);
 
         if (isTouchEvent) {
           win.removeEventListener('contextmenu', cancelEvent, true);
@@ -456,9 +462,14 @@ export function useDragHandle(
         }
       };
 
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') onEnd(e);
+      };
+
       win.addEventListener('pointermove', onMove);
       win.addEventListener('pointerup', onEnd);
       win.addEventListener('pointercancel', onEnd);
+      win.addEventListener('keydown', onKeyDown);
     };
 
     const swallowTouchEvent = (e: TouchEvent) => {
@@ -468,7 +479,7 @@ export function useDragHandle(
     handle.addEventListener('pointerdown', onPointerDown);
     handle.addEventListener('touchstart', swallowTouchEvent);
 
-    return () => {
+    unbind.current = () => {
       handle.removeEventListener('pointerdown', onPointerDown);
       handle.removeEventListener('touchstart', swallowTouchEvent);
     };

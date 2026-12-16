@@ -10,6 +10,7 @@ import { DndManagerContext, EntityManagerContext } from 'src/dnd/components/cont
 import { PromiseCapability } from 'src/helpers/util';
 
 import { applyCheckboxIndexes } from '../../helpers/renderMarkdown';
+import { QUAD_LABELS, tagDisplayLabel } from '../../gtd/eisenhower';
 import { IntersectionObserverContext, KanbanContext, SortContext } from '../context';
 import { c, useGetDateColorFn, useGetTagColorFn } from '../helpers';
 import { DateColor, TagColor } from '../types';
@@ -27,7 +28,14 @@ function colorizeTags(wrapperEl: HTMLElement, getTagColor: (tag: string) => TagC
   if (!tagEls?.length) return;
 
   tagEls.forEach((a) => {
-    const color = getTagColor(a.getAttr('href'));
+    const href = a.getAttr('href') || a.textContent || '';
+    const mapped = tagDisplayLabel(href);
+    if (mapped) {
+      a.textContent = mapped.label;
+      a.setAttr('data-q', mapped.quadrant);
+      a.setAttr('title', QUAD_LABELS[mapped.quadrant].full);
+    }
+    const color = getTagColor(href);
     if (!color) return;
     a.setCssProps({
       '--tag-color': color.color,

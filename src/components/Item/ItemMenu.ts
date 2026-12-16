@@ -5,6 +5,8 @@ import { StateManager } from 'src/StateManager';
 import { Path } from 'src/dnd/types';
 import { moveEntity } from 'src/dnd/util/data';
 import { t } from 'src/lang/helpers';
+import { QUADS, QUAD_LABELS, itemQuadrant, setQuadrantInTitle } from 'src/gtd/eisenhower';
+import { pomodoroTitle } from 'src/gtd/pomodoro';
 
 import { BoardModifiers } from '../../helpers/boardModifiers';
 import { applyTemplate, escapeRegExpStr, generateInstanceId } from '../helpers';
@@ -174,6 +176,33 @@ export function useItemMenu({
           i.setIcon('lucide-arrow-down')
             .setTitle(t('Move to bottom'))
             .onClick(() => boardModifiers.moveItemToBottom(path));
+        })
+        .addItem((i) => {
+          i.setIcon('lucide-flag').setTitle(t('Priority'));
+          const submenu = (i as any).setSubmenu?.();
+          const currentQ = itemQuadrant(item.data.metadata.tags);
+          const addQ = (menuLike: { addItem: (cb: (item: any) => void) => unknown }) => {
+            QUADS.forEach((q) => {
+              menuLike.addItem((li) => {
+                li.setTitle(`${QUAD_LABELS[q].short}${currentQ === q ? ' ✓' : ''}`).onClick(
+                  () => {
+                    const next = setQuadrantInTitle(item.data.titleRaw, currentQ === q ? null : q);
+                    boardModifiers.updateItem(path, stateManager.updateItemContent(item, next));
+                  }
+                );
+              });
+            });
+          };
+          if (submenu) addQ(submenu);
+          else addQ(menu);
+        })
+        .addItem((i) => {
+          i.setIcon('lucide-timer')
+            .setTitle(t('Start pomodoro'))
+            .onClick(() => {
+              const plugin = stateManager.getAView()?.plugin;
+              plugin?.gtd.startFocus(pomodoroTitle(item.data.titleRaw || item.data.title));
+            });
         })
         .addItem((i) => {
           i.setIcon('lucide-arrow-right-left').setTitle(t('Move to list'));

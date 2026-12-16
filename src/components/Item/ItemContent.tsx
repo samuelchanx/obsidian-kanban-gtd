@@ -12,6 +12,7 @@ import {
 import { StateManager } from 'src/StateManager';
 import { useNestedEntityPath } from 'src/dnd/components/Droppable';
 import { Path } from 'src/dnd/types';
+import { QUAD_LABELS, tagDisplayLabel } from 'src/gtd/eisenhower';
 import { getTaskStatusDone, toggleTaskString } from 'src/parsers/helpers/inlineMetadata';
 
 import { MarkdownEditor, allowNewLine } from '../Editor/MarkdownEditor';
@@ -143,6 +144,7 @@ export function Tags({
     <div className={c('item-tags')}>
       {tags.map((tag, i) => {
         const tagColor = getTagColor(tag);
+        const mapped = tagDisplayLabel(tag);
 
         return (
           <a
@@ -161,6 +163,8 @@ export function Tags({
                 .instance.openGlobalSearch(`tag:${tag}`);
             }}
             key={i}
+            data-q={mapped?.quadrant}
+            title={mapped ? QUAD_LABELS[mapped.quadrant].full : undefined}
             className={`tag ${c('item-tag')} ${
               searchQuery && tag.toLocaleLowerCase().contains(searchQuery) ? 'is-search-match' : ''
             }`}
@@ -171,8 +175,12 @@ export function Tags({
               }
             }
           >
-            <span>{tag[0]}</span>
-            {tag.slice(1)}
+            {mapped ? mapped.label : (
+              <>
+                <span>{tag[0]}</span>
+                {tag.slice(1)}
+              </>
+            )}
           </a>
         );
       })}

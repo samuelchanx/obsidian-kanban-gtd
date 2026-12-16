@@ -2,7 +2,7 @@ import { generateInstanceId } from 'src/components/helpers';
 
 import { Axis, Entity } from '../types';
 import { getDropDuration, removeStyle, setStyle, transitions } from '../util/animation';
-import { getHitboxDimensions } from '../util/hitbox';
+import { capDimensions, getHitboxDimensions } from '../util/hitbox';
 import { SiblingDirection, getSiblingDirection } from '../util/path';
 import { DndManager } from './DndManager';
 import { DragEventData } from './DragManager';
@@ -90,7 +90,7 @@ export class SortManager {
     }
 
     this.setSortState(true);
-    this.hitboxDimensions = getHitboxDimensions(dragOriginHitbox, dragEntityMargin);
+    this.hitboxDimensions = capDimensions(getHitboxDimensions(dragOriginHitbox, dragEntityMargin));
     this.activatePlaceholder(this.hitboxDimensions, transitions.none);
 
     this.sortables.forEach(([entity, el, measureEl]) => {
@@ -266,9 +266,8 @@ export class SortManager {
     win.clearTimeout(this.dragEnterTimeout);
 
     this.dragEnterTimeout = win.setTimeout(() => {
-      const dims = (this.hitboxDimensions = getHitboxDimensions(
-        dragOriginHitbox,
-        dragEntityMargin
+      const dims = (this.hitboxDimensions = capDimensions(
+        getHitboxDimensions(dragOriginHitbox, dragEntityMargin)
       ));
       this.setSortState(true);
       this.activatePlaceholder(dims, transitions.placeholder);

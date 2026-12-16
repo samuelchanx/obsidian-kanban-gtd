@@ -1,5 +1,5 @@
 import update from 'immutability-helper';
-import { moment } from 'obsidian';
+import { moment, Notice } from 'obsidian';
 import { KanbanView } from 'src/KanbanView';
 import { StateManager } from 'src/StateManager';
 import { Path } from 'src/dnd/types';
@@ -16,6 +16,11 @@ import {
 
 import { generateInstanceId } from '../components/helpers';
 import { Board, DataTypes, Item, Lane } from '../components/types';
+import { t } from '../lang/helpers';
+
+function itemInsertPath(path: Path): Path {
+  return path.length === 1 ? [path[0], 0] : path;
+}
 
 export interface BoardModifiers {
   appendItems: (path: Path, items: Item[]) => void;
@@ -55,13 +60,26 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
     return stateManager.updateItemContent(item, titleRaw);
   };
 
+  const archiveExternally = async (items: Item[], mutate: (board: Board) => Board) => {
+    const prepared = stateManager.getSetting('archive-with-date')
+      ? items.map(appendArchiveDate)
+      : items;
+    try {
+      await stateManager.exportItemsToArchiveFile(prepared);
+      stateManager.setState(mutate);
+    } catch (e) {
+      new Notice(`${t('Could not write archive file')}: ${e}`);
+      stateManager.setError(e);
+    }
+  };
+
   return {
     appendItems: (path: Path, items: Item[]) => {
-      stateManager.setState((boardData) => appendEntities(boardData, path, items));
+      stateManager.setState((boardData) => appendEntities(boardData, itemInsertPath(path), items));
     },
 
     prependItems: (path: Path, items: Item[]) => {
-      stateManager.setState((boardData) => prependEntities(boardData, path, items));
+      stateManager.setState((boardData) => prependEntities(boardData, itemInsertPath(path), items));
     },
 
     insertItems: (path: Path, items: Item[]) => {
@@ -146,22 +164,32 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
     },
 
     archiveLane: (path: Path) => {
+      const dropLane = (boardData: Board) => {
+        const collapseState = view.getViewState('list-collapse');
+        const op = (collapseState: boolean[]) => {
+          const newState = [...collapseState];
+          newState.splice(path.last(), 1);
+          return newState;
+        };
+        view.setViewState('list-collapse', undefined, op);
+        return update<Board>(removeEntity(boardData, path), {
+          data: { settings: { 'list-collapse': { $set: op(collapseState) } } },
+        });
+      };
+
+      if (stateManager.getArchiveFilePath()) {
+        const items = getEntityFromPath(stateManager.state, path).children as Item[];
+        void archiveExternally(items, dropLane);
+        return;
+      }
+
       stateManager.setState((boardData) => {
         const lane = getEntityFromPath(boardData, path);
         const items = lane.children;
 
         try {
-          const collapseState = view.getViewState('list-collapse');
-          const op = (collapseState: boolean[]) => {
-            const newState = [...collapseState];
-            newState.splice(path.last(), 1);
-            return newState;
-          };
-          view.setViewState('list-collapse', undefined, op);
-
-          return update<Board>(removeEntity(boardData, path), {
+          return update<Board>(dropLane(boardData), {
             data: {
-              settings: { 'list-collapse': { $set: op(collapseState) } },
               archive: {
                 $unshift: stateManager.getSetting('archive-with-date')
                   ? items.map(appendArchiveDate)
@@ -177,27 +205,33 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
     },
 
     archiveLaneItems: (path: Path) => {
+      const clearLane = (boardData: Board) =>
+        updateEntity(boardData, path, {
+          children: {
+            $set: [],
+          },
+        });
+
+      if (stateManager.getArchiveFilePath()) {
+        const items = getEntityFromPath(stateManager.state, path).children as Item[];
+        void archiveExternally(items, clearLane);
+        return;
+      }
+
       stateManager.setState((boardData) => {
         const lane = getEntityFromPath(boardData, path);
         const items = lane.children;
 
         try {
-          return update(
-            updateEntity(boardData, path, {
-              children: {
-                $set: [],
+          return update(clearLane(boardData), {
+            data: {
+              archive: {
+                $unshift: stateManager.getSetting('archive-with-date')
+                  ? items.map(appendArchiveDate)
+                  : items,
               },
-            }),
-            {
-              data: {
-                archive: {
-                  $unshift: stateManager.getSetting('archive-with-date')
-                    ? items.map(appendArchiveDate)
-                    : items,
-                },
-              },
-            }
-          );
+            },
+          });
         } catch (e) {
           stateManager.setError(e);
           return boardData;
@@ -240,6 +274,12 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
     },
 
     archiveItem: (path: Path) => {
+      if (stateManager.getArchiveFilePath()) {
+        const item = getEntityFromPath(stateManager.state, path) as Item;
+        void archiveExternally([item], (boardData) => removeEntity(boardData, path));
+        return;
+      }
+
       stateManager.setState((boardData) => {
         const item = getEntityFromPath(boardData, path);
         try {

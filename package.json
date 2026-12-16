@@ -1,13 +1,14 @@
 {
   "name": "kanban-gtd",
-  "version": "0.1.0",
-  "description": "Markdown-backed Kanban boards with quick filters, sink-done, and calmer card dragging.",
+  "version": "0.3.0",
+  "description": "Markdown-backed Kanban boards with big goal banner, filters, sink-done, Eisenhower, pomodoro, proposals, and themes.",
   "main": "main.js",
   "scripts": {
     "typecheck": "tsc --noemit",
-    "test": "npx tsx --test src/filters/boardFilter.test.ts",
+    "test": "npx tsx --test src/filters/boardFilter.test.ts src/gtd/*.test.ts src/dnd/util/*.test.ts src/goal/*.test.ts",
     "dev": "node esbuild.config.mjs",
     "build": "node esbuild.config.mjs production",
+    "install-vault": "mkdir -p \"$HOME/Obsidian SC/.obsidian/plugins/kanban-gtd\" && cp main.js manifest.json styles.css \"$HOME/Obsidian SC/.obsidian/plugins/kanban-gtd/\"",
     "lint": "eslint ./src/**/*.{ts,tsx}",
     "lint:fix": "eslint ./src/**/*.{ts,tsx} --fix",
     "prettier": "prettier --write \"./src/**/*.{ts,tsx}\"",

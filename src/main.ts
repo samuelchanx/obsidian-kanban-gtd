@@ -16,10 +16,12 @@ import { KanbanView, kanbanIcon, kanbanViewType } from './KanbanView';
 import { KanbanSettings, KanbanSettingsTab } from './Settings';
 import { StateManager } from './StateManager';
 import { DateSuggest, TimeSuggest } from './components/Editor/suggest';
+import { GoalBannerModal } from './components/GoalBannerModal';
 import { getParentWindow } from './dnd/util/getWindow';
 import { hasFrontmatterKey } from './helpers';
 import { t } from './lang/helpers';
 import { basicFrontmatter, frontmatterKey } from './parsers/common';
+import { GtdStore } from './gtd/store';
 
 interface WindowRegistry {
   viewMap: Map<string, KanbanView>;
@@ -58,6 +60,7 @@ export default class KanbanPlugin extends Plugin {
   _loaded: boolean = false;
 
   isShiftPressed: boolean = false;
+  gtd: GtdStore;
 
   async loadSettings() {
     this.settings = Object.assign({}, await this.loadData());
@@ -65,6 +68,14 @@ export default class KanbanPlugin extends Plugin {
 
   async saveSettings() {
     await this.saveData(this.settings);
+  }
+
+  async updateGoalSettings(patch: Partial<KanbanSettings>) {
+    Object.assign(this.settings, patch);
+    await this.saveSettings();
+    this.stateManagers.forEach((stateManager) => {
+      stateManager.refreshSettings();
+    });
   }
 
   unload(): void {
@@ -78,6 +89,7 @@ export default class KanbanPlugin extends Plugin {
   }
 
   onunload() {
+    this.gtd?.onunload();
     this.MarkdownEditor = null;
     this.windowRegistry.forEach((reg, win) => {
       reg.viewStateReceivers.forEach((fn) => fn([]));
@@ -97,6 +109,8 @@ export default class KanbanPlugin extends Plugin {
 
   async onload() {
     await this.loadSettings();
+    this.gtd = new GtdStore(this);
+    await this.gtd.onload();
 
     this.MarkdownEditor = getEditorClass(this.app);
 
@@ -119,6 +133,8 @@ export default class KanbanPlugin extends Plugin {
       onSettingsChange: async (newSettings) => {
         this.settings = newSettings;
         await this.saveSettings();
+        this.gtd?.emit();
+        this.gtd?.refreshProposals();
 
         // Force a complete re-render when settings change
         this.stateManagers.forEach((stateManager) => {
@@ -450,6 +466,7 @@ export default class KanbanPlugin extends Plugin {
             const kanbanView = leaf.view as KanbanView;
             const boardView =
               kanbanView.viewSettings[frontmatterKey] || stateManager.getSetting(frontmatterKey);
+            const today = this.gtd.focus === 'today';
 
             menu
               .addItem((item) => {
@@ -482,27 +499,44 @@ export default class KanbanPlugin extends Plugin {
               })
               .addItem((item) =>
                 item
+                  .setTitle(t('View as today'))
+                  .setSection('pane')
+                  .setIcon('lucide-sun')
+                  .setChecked(today)
+                  .onClick(() => this.gtd.setFocus('today'))
+              )
+              .addItem((item) =>
+                item
                   .setTitle(t('View as board'))
                   .setSection('pane')
                   .setIcon('lucide-trello')
-                  .setChecked(boardView === 'basic' || boardView === 'board')
-                  .onClick(() => kanbanView.setView('board'))
+                  .setChecked(!today && (boardView === 'basic' || boardView === 'board'))
+                  .onClick(() => {
+                    this.gtd.setFocus('');
+                    kanbanView.setView('board');
+                  })
               )
               .addItem((item) =>
                 item
                   .setTitle(t('View as table'))
                   .setSection('pane')
                   .setIcon('lucide-table')
-                  .setChecked(boardView === 'table')
-                  .onClick(() => kanbanView.setView('table'))
+                  .setChecked(!today && boardView === 'table')
+                  .onClick(() => {
+                    this.gtd.setFocus('');
+                    kanbanView.setView('table');
+                  })
               )
               .addItem((item) =>
                 item
                   .setTitle(t('View as list'))
                   .setSection('pane')
                   .setIcon('lucide-server')
-                  .setChecked(boardView === 'list')
-                  .onClick(() => kanbanView.setView('list'))
+                  .setChecked(!today && boardView === 'list')
+                  .onClick(() => {
+                    this.gtd.setFocus('');
+                    kanbanView.setView('list');
+                  })
               )
               .addItem((item) =>
                 item
@@ -510,6 +544,13 @@ export default class KanbanPlugin extends Plugin {
                   .setSection('pane')
                   .setIcon('lucide-settings')
                   .onClick(() => kanbanView.getBoardSettings())
+              )
+              .addItem((item) =>
+                item
+                  .setTitle(t('Edit Big Goal Banner'))
+                  .setSection('pane')
+                  .setIcon('lucide-target')
+                  .onClick(() => new GoalBannerModal(this.app, this).open())
               );
           }
         }
@@ -589,6 +630,19 @@ export default class KanbanPlugin extends Plugin {
         if (checking) return true;
 
         this.stateManagers.get(activeView.file).archiveCompletedCards();
+      },
+    });
+
+    this.addCommand({
+      id: 'flush-archive-to-file',
+      name: t('Move in-board archive to file'),
+      checkCallback: (checking) => {
+        const activeView = app.workspace.getActiveViewOfType(KanbanView);
+
+        if (!activeView) return false;
+        if (checking) return true;
+
+        this.stateManagers.get(activeView.file).flushArchiveToFile();
       },
     });
 
@@ -675,6 +729,22 @@ export default class KanbanPlugin extends Plugin {
     });
 
     this.addCommand({
+      id: 'view-today',
+      name: t('View as today'),
+      checkCallback: (checking) => {
+        const view = app.workspace.getActiveViewOfType(KanbanView);
+
+        if (checking) {
+          return view && view instanceof KanbanView;
+        }
+
+        if (view && view instanceof KanbanView) {
+          this.gtd.setFocus('today');
+        }
+      },
+    });
+
+    this.addCommand({
       id: 'view-board',
       name: t('View as board'),
       checkCallback: (checking) => {
@@ -685,6 +755,7 @@ export default class KanbanPlugin extends Plugin {
         }
 
         if (view && view instanceof KanbanView) {
+          this.gtd.setFocus('');
           view.setView('board');
         }
       },
@@ -701,6 +772,7 @@ export default class KanbanPlugin extends Plugin {
         }
 
         if (view && view instanceof KanbanView) {
+          this.gtd.setFocus('');
           view.setView('table');
         }
       },
@@ -717,6 +789,7 @@ export default class KanbanPlugin extends Plugin {
         }
 
         if (view && view instanceof KanbanView) {
+          this.gtd.setFocus('');
           view.setView('list');
         }
       },
@@ -732,6 +805,14 @@ export default class KanbanPlugin extends Plugin {
         if (checking) return true;
 
         view.getBoardSettings();
+      },
+    });
+
+    this.addCommand({
+      id: 'edit-big-goal-banner',
+      name: t('Edit Big Goal Banner'),
+      callback: () => {
+        new GoalBannerModal(this.app, this).open();
       },
     });
   }

@@ -16,7 +16,10 @@ const en = {
   'View as board': 'View as board',
   'View as list': 'View as list',
   'View as table': 'View as table',
+  'View as today': 'Today',
   'Board view': 'Board view',
+  'No Today list': 'This board has no Today list',
+  'Pick a task': 'Pick a task',
 
   // KanbanView.tsx
   'Open as markdown': 'Open as markdown',
@@ -26,16 +29,44 @@ const en = {
   'Move completed cards to bottom': 'Move completed cards to bottom',
   'Move to list': 'Move to list',
   'Clear filter': 'Clear',
+  Filters: 'Filters',
   'Hide completed': 'Hide completed',
   'Filtered cards': '%1/%2 filtered',
   'Filters and dragging': 'Filters and dragging',
   'Pinned filter tags': 'Pinned filter tags',
   'Comma-separated tags shown first in the filter bar. Leave blank to use tags found on the board.':
     'Comma-separated tags shown first in the filter bar. Leave blank to use tags found on the board.',
-  'Show quadrant chips': 'Show Q1–Q4 chips',
+  'Show quadrant chips': 'Show urgency / importance chips',
   'Drag cards from handle only': 'Drag cards from handle only',
   'When on, dragging starts from the grip on the card. When off, the whole card drags after a 14px move.':
     'When on, dragging starts from the grip on the card. When off, the whole card drags after a 14px move.',
+  Theme: 'Theme',
+  Matrix: 'Matrix',
+  Empty: 'Empty',
+  Break: 'Break',
+  'Next pomodoro': 'Next',
+  'Start pomodoro': 'Start pomodoro',
+  'Agent proposals': 'Agent proposals',
+  'No pending proposals': 'No pending proposals',
+  Adopt: 'Adopt',
+  'Handled manually': 'Handled manually',
+  Reject: 'Reject',
+  'Proposal adopted': 'Proposal adopted',
+  'Proposal rejected': 'Proposal rejected',
+  'Proposal marked done': 'Marked handled',
+  'Could not find card for proposal': 'Could not find that card on the board',
+  'Could not find list for proposal': 'Could not find that list on the board',
+  'Show Eisenhower matrix': 'Show Eisenhower matrix',
+  'Proposals file': 'Proposals file',
+  'Vault path of gtd-proposals.md': 'Vault path of gtd-proposals.md',
+  'Archive file': 'Archive file',
+  'Vault path of a markdown file for archived cards. Leave blank to keep them on this board.':
+    'Vault path of a markdown file for archived cards. Leave blank to keep them on this board.',
+  'Set an archive file in board settings first': 'Set an archive file in board settings first',
+  'Nothing to move to the archive file': 'Nothing to move to the archive file',
+  'Moved %1 cards to the archive file': 'Moved %1 cards to the archive file',
+  'Move in-board archive to file': 'Move in-board archive to file',
+  'Could not write archive file': 'Could not write the archive file',
   'Something went wrong': 'Something went wrong',
   'You may wish to open as markdown and inspect or edit the file.':
     'You may wish to open as markdown and inspect or edit the file.',
@@ -287,6 +318,36 @@ const en = {
 
   // components/Editor/MarkdownEditor.tsx
   Submit: 'Submit',
+
+  // Big Goal Banner
+  'Big Goal Banner': 'Big Goal Banner',
+  'Edit Big Goal Banner': 'Edit Big Goal Banner',
+  'Set Big Goal': 'Set Big Goal',
+  'No Big Goal set': 'No Big Goal set',
+  Dismiss: 'Dismiss',
+  'Show Big Goal banner': 'Show Big Goal banner',
+  'Display the Big Goal banner at the top of Kanban boards.':
+    'Display the Big Goal banner at the top of Kanban boards.',
+  'Goal title': 'Goal title',
+  'Main objective or North Star goal.': 'Main objective or North Star goal.',
+  'Goal subtitle': 'Goal subtitle',
+  'Optional key metrics or checkpoint criteria.':
+    'Optional key metrics or checkpoint criteria.',
+  'Start date': 'Start date',
+  'Optional YYYY-MM-DD start date for the time-window progress bar.':
+    'Optional YYYY-MM-DD start date for the time-window progress bar.',
+  Deadline: 'Deadline',
+  'Optional YYYY-MM-DD target date for the countdown badge.':
+    'Optional YYYY-MM-DD target date for the countdown badge.',
+  'Linked note': 'Linked note',
+  'Optional note name or [[wikilink]] opened when clicking the goal title.':
+    'Optional note name or [[wikilink]] opened when clicking the goal title.',
+  'Collapse Big Goal banner': 'Collapse Big Goal banner',
+  'Show the Big Goal banner as a compact single-line strip.':
+    'Show the Big Goal banner as a compact single-line strip.',
+  'Expand Big Goal banner': 'Expand Big Goal banner',
+  'Please enter a valid YYYY-MM-DD date.': 'Please enter a valid YYYY-MM-DD date.',
+  'Start date cannot be after deadline.': 'Start date cannot be after deadline.',
 };
 
 export type Lang = typeof en;
